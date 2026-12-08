@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f8f7f2">
-<title>Moodboard · Calourada 2027 · Unifesspa</title>
+<title>Posts para Instagram · Unifesspa</title>
 <style>
 :root{font:16px/1.45 system-ui,sans-serif;color:#20211c;background:#f8f7f2;--ink:#252620;--line:#deddd3;--accent:#dbf757;--muted:#626357}
 *{box-sizing:border-box}
@@ -80,8 +80,6 @@ label{display:block;font-size:.875rem;font-weight:650}
 input:not([type=range]){width:100%;min-width:0;padding:.48rem;border:1px solid #bdbcae;border-radius:7px;background:white}
 input[type=range]{display:block;width:100%;accent-color:#637700}
 #sliders{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
-#preview{display:grid;place-items:center;background:#eeeee6;border-radius:8px;padding:10px;margin-bottom:10px}
-.edit-actions{flex-wrap:wrap}
 #addError:empty{display:none}
 @media(max-width:630px){header{padding-block:10px}.intro{align-items:start;flex-direction:column;padding-block:22px 15px}.toolbar{gap:6px;flex-wrap:wrap}#count{margin-left:auto}.zoom{margin-left:0}#board{height:max(370px,calc(100dvh - 340px))}#hint{display:none}.resize{opacity:1}.brand small{display:none}}
 </style>
@@ -89,50 +87,36 @@ input[type=range]{display:block;width:100%;accent-color:#637700}
 </head>
 <body>
 <header>
-  <div class="brand"><span class="mark" aria-hidden="true">✳</span><div><strong>moodboard<span class="period">.</span></strong><small>UNIFESSPA / PROJETO DE ESTAMPA</small></div></div>
+  <div class="brand"><span class="mark" aria-hidden="true">✳</span><div><strong>posts<span class="period">.</span></strong><small>UNIFESSPA / INSTAGRAM</small></div></div>
   <div class="actions">
     <button id="syncBtn" title="Configurar sincronização com GitHub">⚙ GitHub</button>
   </div>
 </header>
 <section class="intro" aria-labelledby="title">
-  <div><p class="eyebrow">DIREÇÃO VISUAL <span> / </span> UNIFESSPA</p><h1 id="title">Calourada <em>2027</em></h1><p>Um painel de referências para a estampa.</p></div>
-  <button type="button" id="add" class="primary">＋ Adicionar imagem</button>
+  <div><p class="eyebrow">ASCOM <span> / </span> UNIFESSPA</p><h1 id="title">Unifesspa Posts para <em>Instagram</em></h1><p>Cards prontos para baixar e publicar — feed ou story.</p></div>
+  <button type="button" id="add" class="primary">＋ Adicionar card</button>
 </section>
 <main>
   <div class="toolbar">
     <span id="count">0 referências</span>
   </div>
-  <div id="board" aria-label="Painel de referências">
+  <div id="board" aria-label="Cards para Instagram">
     <div id="layer"></div>
     <div id="empty">
       <div class="sticker" aria-hidden="true"><i></i><b>✳</b><span></span></div>
-      <h2>Comece pelo que chama atenção.</h2>
+      <h2>Comece adicionando os primeiros cards.</h2>
       <p>Cole com <kbd>Ctrl</kbd> + <kbd>V</kbd> ou arraste suas imagens para cá.</p>
-      <button id="emptyAdd">＋ Adicionar referências</button>
+      <button id="emptyAdd">＋ Adicionar cards</button>
     </div>
   </div>
   <footer><span id="status" role="status">Carregando…</span><span id="hint">Arraste o fundo para navegar pelo painel</span></footer>
 </main>
 <dialog id="addDialog">
-  <div class="dialog-head"><h2>Adicionar imagem</h2><button data-close aria-label="Fechar">×</button></div>
+  <div class="dialog-head"><h2>Adicionar card</h2><button data-close aria-label="Fechar">×</button></div>
   <button id="upload" class="primary">Escolher arquivos</button>
   <p>Você também pode colar uma imagem com Ctrl+V ou ⌘V.</p>
   <form id="urlForm"><label for="url">Link direto da imagem</label><div class="url-row"><input id="url" type="url" placeholder="https://…" required><button>Adicionar</button></div></form>
   <p id="addError" role="status"></p>
-</dialog>
-<dialog id="editDialog">
-  <div class="dialog-head"><h2>Editar referência</h2><button data-close aria-label="Fechar">×</button></div>
-  <div id="preview"></div>
-  <form id="editForm">
-    <label>Legenda<input id="caption" maxlength="120"></label>
-    <div id="sliders">
-      <label>Esquerda<input type="range" id="left" min="0" max="95" value="0"></label>
-      <label>Direita<input type="range" id="right" min="0" max="95" value="0"></label>
-      <label>Topo<input type="range" id="top" min="0" max="95" value="0"></label>
-      <label>Base<input type="range" id="bottom" min="0" max="95" value="0"></label>
-    </div>
-    <div class="edit-actions"><button type="button" id="clearCrop">Limpar recorte</button><button type="button" id="rotate">Girar 90°</button><button class="primary">Salvar</button></div>
-  </form>
 </dialog>
 <dialog id="syncDialog">
   <div class="dialog-head"><h2>Sincronização GitHub</h2><button data-close aria-label="Fechar">×</button></div>
@@ -156,8 +140,6 @@ const byId = id => document.getElementById(id);
 const board = byId('board');
 const layer = byId('layer');
 const addDialog = byId('addDialog');
-const editDialog = byId('editDialog');
-const edges = ['left', 'right', 'top', 'bottom'];
 const center = () => ({ x: board.clientWidth / 2, y: board.clientHeight / 2 });
 const bounded = (value, min, max) => Math.max(min, Math.min(max, value));
 const blankCrop = () => [0, 0, 0, 0];
@@ -172,7 +154,6 @@ let items = [];
 let mode = 'grid';
 let scale = 1;
 let offset = { x: 0, y: 0 };
-let editing;
 let ready = false;
 let gesture;
 let storage;
@@ -378,7 +359,7 @@ function picture(item) {
   crop.style.height = sideways ? (100 / ratio) + '%' : '100%';
   crop.style.transform = 'translate(-50%, -50%) rotate(' + item.angle + 'deg)';
   const image = document.createElement('img');
-  image.alt = item.caption || 'Referência visual';
+  image.alt = item.caption || 'Card para Instagram';
   image.draggable = false;
   image.style.width = (10000 / width) + '%';
   image.style.height = (10000 / height) + '%';
@@ -454,9 +435,8 @@ function card(item, index) {
     bar.prepend(grip);
   }
   bar.append(button('⬇', 'Baixar imagem', () => downloadItem(item)));
-  bar.append(button('✎', 'Editar referência', () => openEditor(item)));
-  bar.append(button('×', 'Remover referência', () => {
-    if (!confirm('Remover esta referência do painel?')) return;
+  bar.append(button('×', 'Remover card', () => {
+    if (!confirm('Remover este card?')) return;
     items = items.filter(entry => entry !== item);
     render();
     save();
@@ -496,7 +476,7 @@ function render() {
   const grid = mode === 'grid';
   board.classList.toggle('grid', grid);
   byId('empty').hidden = items.length > 0;
-  byId('count').textContent = items.length + (items.length === 1 ? ' referência' : ' referências');
+  byId('count').textContent = items.length + (items.length === 1 ? ' card' : ' cards');
   byId('hint').textContent = 'Arraste pelo ícone ⠿ para reordenar';
   layer.replaceChildren();
   if (grid) {
@@ -631,26 +611,6 @@ async function addFiles(files, point) {
   if (count < files.length) alert('Alguns arquivos não puderam ser abertos como imagem.');
 }
 
-function openEditor(item) {
-  editing = { item, draft: { ...item, crop: [...item.crop] } };
-  byId('caption').value = item.caption;
-  updatePreview();
-  editDialog.showModal();
-}
-
-function updatePreview() {
-  const { draft } = editing;
-  edges.forEach((edge, index) => {
-    const slider = byId(edge);
-    slider.max = 95 - draft.crop[index ^ 1];
-    slider.value = draft.crop[index];
-  });
-  const preview = picture(draft);
-  preview.style.width = Math.min(340, 195 * proportions(draft).display) + 'px';
-  preview.style.maxWidth = '100%';
-  byId('preview').replaceChildren(preview);
-}
-
 function beginGesture(event) {
   if (!ready || gesture || event.button !== 0) return;
   const element = event.target.closest('.card');
@@ -750,7 +710,7 @@ byId('urlForm').onsubmit = async event => {
   }
 };
 document.addEventListener('paste', event => {
-  if (!ready || editDialog.open) return;
+  if (!ready) return;
   const files = Array.from(event.clipboardData.files);
   if (files.some(file => file.type.startsWith('image/'))) {
     event.preventDefault();
@@ -807,30 +767,6 @@ board.addEventListener('wheel', event => {
   clearTimeout(wheelSave);
   wheelSave = setTimeout(save, 180);
 }, { passive: false });
-
-edges.forEach((edge, index) => {
-  byId(edge).oninput = event => {
-    editing.draft.crop[index] = Number(event.target.value);
-    updatePreview();
-  };
-});
-byId('clearCrop').onclick = () => {
-  editing.draft.crop = blankCrop();
-  updatePreview();
-};
-byId('rotate').onclick = () => {
-  editing.draft.angle = (editing.draft.angle + 90) % 360;
-  updatePreview();
-};
-byId('editForm').onsubmit = event => {
-  event.preventDefault();
-  editing.draft.caption = byId('caption').value.trim();
-  Object.assign(editing.item, editing.draft);
-  editDialog.close();
-  render();
-  save();
-};
-
 
 // GitHub sync dialog handlers
 byId('syncBtn').onclick = () => {
